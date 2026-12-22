@@ -5,12 +5,17 @@ import type {
   CaptchaData,
   Citation,
   ChatMessage,
+  CertificateItem,
+  CertificatePatch,
   ChatResponse,
+  ComplianceDashboard,
   DocumentItem,
   ForgotPasswordOutcome,
   LlmStatus,
   QuotaInfo,
   RegisterOutcome,
+  ReminderRunResult,
+  SubcontractorItem,
   VerifyResult,
 } from "./types";
 
@@ -335,6 +340,65 @@ export const api = {
     return request<VerifyResult>("/api/settings/llm/verify", {
       method: "POST",
       body: JSON.stringify({ deepseek_api_key: key }),
+    });
+  },
+
+  // ===== 承包商合规模式 =====
+  getComplianceDashboard(): Promise<ComplianceDashboard> {
+    return request<ComplianceDashboard>("/api/compliance/dashboard");
+  },
+
+  listSubcontractors(): Promise<SubcontractorItem[]> {
+    return request<SubcontractorItem[]>("/api/compliance/subcontractors");
+  },
+
+  createSubcontractor(body: {
+    name: string;
+    contact_email: string;
+    trade: string;
+  }): Promise<SubcontractorItem> {
+    return request<SubcontractorItem>("/api/compliance/subcontractors", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+
+  deleteSubcontractor(id: number): Promise<void> {
+    return request<void>(`/api/compliance/subcontractors/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  listCertificates(): Promise<CertificateItem[]> {
+    return request<CertificateItem[]>("/api/compliance/certificates");
+  },
+
+  uploadCertificate(subcontractorId: number, file: File): Promise<CertificateItem> {
+    const form = new FormData();
+    form.append("subcontractor_id", String(subcontractorId));
+    form.append("file", file);
+    return request<CertificateItem>("/api/compliance/certificates", {
+      method: "POST",
+      body: form,
+    });
+  },
+
+  updateCertificate(id: number, patch: CertificatePatch): Promise<CertificateItem> {
+    return request<CertificateItem>(`/api/compliance/certificates/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+  },
+
+  deleteCertificate(id: number): Promise<void> {
+    return request<void>(`/api/compliance/certificates/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  runReminders(): Promise<ReminderRunResult> {
+    return request<ReminderRunResult>("/api/compliance/reminders/run", {
+      method: "POST",
     });
   },
 };

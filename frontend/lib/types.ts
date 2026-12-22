@@ -84,3 +84,60 @@ export interface AdminStats {
   registers_24h: number;
   recent_attacks: Array<{ ts: string; type: string; ip: string; meta: string }>;
 }
+
+// ===== 承包商合规模式 =====
+export type CertStatus = "needs_review" | "valid" | "expiring" | "expired";
+
+export interface SubcontractorItem {
+  id: number;
+  name: string;
+  contact_email: string;
+  trade: string;
+  worst_status: CertStatus | "no_certificate";
+  certificate_count: number;
+}
+
+export interface CertificateItem {
+  id: number;
+  subcontractor_id: number;
+  subcontractor_name: string;
+  filename: string;
+  extract_status: "pending" | "extracting" | "extracted" | "error";
+  extract_method: string;
+  insurer: string;
+  policy_number: string;
+  coverage_type: string;
+  coverage_amount: string;
+  effective_date: string | null;
+  expiry_date: string | null;
+  candidate_dates: string[];
+  confirmed: boolean;
+  status: CertStatus;
+  days_left: number | null;
+}
+
+export interface CertificatePatch {
+  insurer?: string;
+  policy_number?: string;
+  coverage_type?: string;
+  coverage_amount?: string;
+  effective_date?: string | null;
+  expiry_date?: string | null;
+  confirmed?: boolean;
+}
+
+export interface ComplianceDashboard {
+  valid: number;
+  expiring: number;
+  expired: number;
+  needs_review: number;
+  subcontractors: number;
+  attention: CertificateItem[];
+}
+
+export interface ReminderRunResult {
+  checked: number;
+  sent: number;
+  skipped_no_email: number;
+  failed: number;
+}

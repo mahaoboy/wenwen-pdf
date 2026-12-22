@@ -1,8 +1,12 @@
-# 📄 文问（WenWen）—— 中国版 PDF.ai
+# 📄 文问（WenWen）—— 本地优先中文 PDF 混合检索问答平台
+
+[![CI](https://github.com/mahaoboy/wenwen-pdf/actions/workflows/ci.yml/badge.svg)](https://github.com/mahaoboy/wenwen-pdf/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/mahaoboy/wenwen-pdf)](https://github.com/mahaoboy/wenwen-pdf/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 > 上传 PDF，直接提问，AI 给**带出处引用**的答案。
 
-面向中国专业工作者的文档智能问答平台。解析 PDF 文档（合同、报告、论文、说明书等），构建本地混合检索引擎，让用户像聊天一样向文档提问，每个答案都附带原文出处，可一键跳转验证。
+面向中文专业工作者的文档智能问答平台。解析 PDF 文档（合同、报告、论文、说明书等），构建本地混合检索引擎，让用户像聊天一样向文档提问，每个答案都附带原文出处，可一键跳转验证。
 
 ## ✨ 功能特性
 
@@ -32,9 +36,11 @@
 ## 📁 目录结构
 
 ```
-PDF文档问答/
+wenwen-pdf/
 ├── README.md
 ├── .env.example
+├── .github/workflows/ci.yml        # 后端 pytest + 前端 Next.js 构建 CI
+├── docs/                           # 技术博客与推广文档
 ├── backend/
 │   ├── requirements.txt
 │   ├── app/
@@ -44,13 +50,13 @@ PDF文档问答/
 │   │   ├── schemas/                # Pydantic 请求/响应模型
 │   │   ├── api/                    # 路由层
 │   │   │   ├── deps.py
-│   │   │   └── routes/             # auth / documents / chat / billing
+│   │   │   └── routes/             # auth / documents / chat / billing / compliance
 │   │   └── services/               # 业务服务层
 │   │       ├── parsing/            # 解析、切片、OCR
 │   │       ├── retrieval/          # 向量化、向量库、BM25、混合检索
 │   │       ├── generation/         # LLM、Prompt、引用映射
 │   │       └── cache.py
-│   └── tests/                      # pytest 测试（18 个用例全绿）
+│   └── tests/                      # pytest 自动化测试（68 个用例）
 └── frontend/                       # Next.js 前端
     ├── app/                        # App Router 页面
     │   ├── login/                  # 登录/注册
@@ -88,7 +94,7 @@ npm run dev  # http://localhost:3000
 ```bash
 cd backend
 source .venv/bin/activate
-pytest tests/ -v  # 18 个用例
+pytest tests/ -v  # 68 个自动化测试用例
 ```
 
 ## 📡 API 概览
@@ -103,26 +109,29 @@ pytest tests/ -v  # 18 个用例
 | POST | `/api/documents/{id}/chat` | 文档问答 |
 | GET | `/api/documents/{id}/messages` | 对话历史 |
 
-## 🏗️ 承包商合规模式（Contractor Compliance）
+## 🏗️ 垂直场景工作流示例：承包商合规模式（Contractor Compliance）
 
-登录后在页面顶部切换到 **Contractor Compliance**，面向美国小型总包商，英文界面：
+为验证底层文档解析与结构化提取能力在垂直行业的可扩展性，系统内置了 **Contractor Compliance** 模式（登录后在页面顶部切换，英文界面，面向小型总包商 COI 保险证明管理）：
 
 1. 添加分包商（名称、联系邮箱、工种）。
-2. 为分包商上传保险证明 PDF，系统读出保险公司、保单号、保额、生效日与到期日。
-3. 核对并**确认**到期日（未确认的证件不会被计为有效，也不会触发提醒）。
-4. 到期前 30 / 14 / 7 天及过期后，系统自动给分包商发提醒邮件，并给总包商留一份副本。
+2. 为分包商上传保险证明 PDF，系统自动提取保险公司、保单号、保额、生效日与到期日。
+3. 人工核对并**确认**到期日（未确认的证件不会被计为有效，也不会触发提醒）。
+4. 到期前 30 / 14 / 7 天及过期后，系统自动给分包商发提醒邮件，并抄送总包商。
 
 提醒调度与邮件配置见 `.env.example` 中「承包商合规模式」一节；邮件通道沿用现有 SMTP / Gmail API 配置。
 本功能只做日期跟踪与提醒，**不核实保险是否真实有效**，也不构成法律或保险建议。
-扫描件 PDF 需要 OCR 依赖（paddleocr），否则会提示手动录入日期。
 
 ---
 
-## 🔒 安全与隐私
+## 🔒 安全、隐私与已知限制
 
-- **幻觉治理**：Prompt 强制仅基于检索片段作答，无相关内容返回"文档中未找到"，引用必须来自检索结果
+- **幻觉治理**：Prompt 强制仅基于检索片段作答，无相关内容返回“文档中未找到”，引用必须来自检索结果
 - **隐私保护**：文档权限隔离、一键删除连带清理向量/缓存、不用于模型训练
 - **本地优先**：所有向量化、索引、存储均在本地完成，数据不离开你的机器
+- **已知限制**：
+  - 扫描件 PDF 依赖可选的 `paddleocr` 安装，未安装时会提示降级处理（合规模式下支持手动录入日期）
+  - 当前向量检索采用本地 numpy 矩阵，适合中小规模单文档/个人知识库；百万级切片场景需切换至 Qdrant / pgvector
+  - 单机 SQLite 适合轻量部署，高并发写入需切换 PostgreSQL
 
 ## 📋 路线图
 

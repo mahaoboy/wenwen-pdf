@@ -32,6 +32,16 @@ def _isolate_email_transport():
     settings.smtp_host = old_smtp_host
 
 
+@pytest.fixture(autouse=True)
+def _disable_compliance_scheduler():
+    """测试中不启动后台提醒线程，避免与用例抢数据库；提醒逻辑用例里直接调用。"""
+    settings = get_settings()
+    old = settings.compliance_scheduler_enabled
+    settings.compliance_scheduler_enabled = False
+    yield
+    settings.compliance_scheduler_enabled = old
+
+
 @pytest.fixture()
 def client():
     """注册一个已验证用户并注入 Authorization 头的测试客户端。"""

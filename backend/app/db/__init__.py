@@ -1,7 +1,7 @@
-"""数据库模型：用户、文档、对话消息、额度。"""
-from datetime import datetime, timezone
+"""数据库模型：用户、文档、对话消息、额度，以及承包商合规模式（分包商、证件、提醒记录）。"""
+from datetime import date, datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -103,3 +103,56 @@ class MetricsEvent(Base):
     ip: Mapped[str] = mapped_column(String(64), default="", index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     meta: Mapped[str] = mapped_column(Text, default="{}")
+
+
+class Subcontractor(Base):
+    """承包商合规模式：总包商（User）名下的分包商。"""
+
+    __tablename__ = "subcontractors"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    contact_email: Mapped[str] = mapped_column(String(255), default="")
+    trade: Mapped[str] = mapped_column(String(64), default="")  # 工种，如 electrical / plumbing
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class Certificate(Base):
+    """保险证明等合规证件：PDF 提取出的字段，经用户确认后才用于提醒。"""
+
+    __tablename__ = "certificates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    subcontractor_id: Mapped[int] = mapped_column(ForeignKey("subcontractors.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(512))
+    file_path: Mapped[str] = mapped_column(String(1024))
+    # pending → extracting → extracted / error
+    extract_status: Mapped[str] = mapped_column(String(32), default="pending")
+    extract_method: Mapped[str] = mapped_column(String(16), default="")  # llm / heuristic
+    insurer: Mapped[str] = mapped_column(String(255), default="")
+    policy_number: Mapped[str] = mapped_column(String(128), default="")
+    coverage_type: Mapped[str] = mapped_column(String(128), default="")
+    coverage_amount: Mapped[str] = mapped_column(String(64), default="")
+    effective_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # 提取出的全部候选日期（JSON 列表，ISO 格式），供用户确认时参考
+    candidate_dates: Mapped[str] = mapped_column(Text, default="[]")
+    # 用户确认后才进入提醒；修改任一关键字段会保持 confirmed=True（由用户自己改的即视为确认）
+    confirmed: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ReminderLog(Base):
+    """提醒发送记录：同一证件同一档位（30/14/7/0 天）只发一次。"""
+
+    __tablename__ = "reminder_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    certificate_id: Mapped[int] = mapped_column(ForeignKey("certificates.id"), index=True)
+    threshold_days: Mapped[int] = mapped_column(Integer)  # 30 / 14 / 7 / 0（已过期）
+    # 提醒针对的到期日：证件续期改了日期后，新到期日会重新进入提醒节奏
+    expiry_date: Mapped[date] = mapped_column(Date)
+    to_email: Mapped[str] = mapped_column(String(255), default="")
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

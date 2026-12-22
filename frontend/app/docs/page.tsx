@@ -14,9 +14,13 @@ import { clearToken, getToken } from "@/lib/auth";
 import type { DocumentItem, QuotaInfo } from "@/lib/types";
 import { Brand } from "@/components/Brand";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ModeSwitch } from "@/components/ModeSwitch";
+import { ComplianceView } from "@/components/ComplianceView";
+import { useAppMode } from "@/lib/mode";
 
 export default function DocsPage() {
   const router = useRouter();
+  const [mode, setMode] = useAppMode();
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [quota, setQuota] = useState<QuotaInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -140,6 +144,7 @@ export default function DocsPage() {
       <header className="sticky top-0 z-10 border-b border-slate-200/80 bg-white/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Brand />
+          <ModeSwitch mode={mode} onChange={setMode} />
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -178,6 +183,9 @@ export default function DocsPage() {
         </div>
       </header>
 
+      {mode === "compliance" ? (
+        <ComplianceView />
+      ) : (
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -390,6 +398,7 @@ export default function DocsPage() {
           )}
         </section>
       </main>
+      )}
     </div>
   );
 }

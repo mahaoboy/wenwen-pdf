@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     # 站点对外地址，用于拼接密码重置邮件中的链接。例如 https://wenwenpdf.top:8443
     app_base_url: str = "http://localhost:3000"
 
+    # ===== 承包商合规模式：到期提醒调度 =====
+    # 进程内后台线程定期扫描；多进程/多副本部署时请关闭它，改用 cron 调用 scripts/run_reminders.py
+    compliance_scheduler_enabled: bool = True
+    compliance_scheduler_interval_minutes: int = 360
+
     # ===== 轻量监控 =====
     admin_key: str = ""      # 管理面板密钥（空 = 管理接口禁用）
     alert_email: str = ""    # 攻击告警收件邮箱（空 = 发到 Gmail 发件账号）

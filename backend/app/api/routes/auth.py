@@ -178,7 +178,6 @@ def forgot_password(
         logger.info("忘记密码：邮箱未注册 email=%s", email)
         from app.core.config import get_settings
 
-        s = get_settings()
         return ForgotPasswordResponse(
             email=email,
             smtp_configured=email_configured(),
@@ -193,11 +192,12 @@ def forgot_password(
     sent = send_password_reset_email(email, reset_url)
     logger.info("忘记密码：重置链接已发送 email=%s sent=%s", email, sent)
 
+    # 重置链接只能走邮件通道。仅当显式开启本地开发开关、且邮件确实未发出时才回显（生产禁止）。
+    echo = (not sent) and get_settings().password_reset_dev_echo
     return ForgotPasswordResponse(
         email=email,
         smtp_configured=email_configured(),
-        # 开发模式（SMTP 未配置）：重置链接直接返回页面，明确标注
-        dev_reset_url=None if sent else reset_url,
+        dev_reset_url=reset_url if echo else None,
     )
 
 

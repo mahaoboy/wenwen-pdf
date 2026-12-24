@@ -14,7 +14,6 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [devCode, setDevCode] = useState<string | null>(null);
   const [captcha, setCaptcha] = useState<{ captcha_id: string; image: string } | null>(null);
   const [captchaCode, setCaptchaCode] = useState("");
   const [error, setError] = useState("");
@@ -44,7 +43,6 @@ export default function LoginPage() {
     setMode(next);
     setError("");
     setNotice("");
-    setDevCode(null);
     void refreshCaptcha(); // 切换模式时刷新验证码
   }
 
@@ -75,12 +73,11 @@ export default function LoginPage() {
       }
       if (mode === "register") {
         const outcome = await api.register(email.trim(), password, captcha?.captcha_id ?? "", captchaCode);
-        setDevCode(outcome.dev_code);
         setMode("verify");
         setNotice(
           outcome.smtp_configured
             ? "验证码已发送到你的邮箱，10 分钟内有效。"
-            : "SMTP 未配置（本地部署）：验证码如下，直接填入即可。",
+            : "当前无法发送验证码，请联系管理员。",
         );
         setLoading(false);
         return;
@@ -111,8 +108,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const outcome = await api.resendCode(email.trim(), captcha?.captcha_id ?? "", captchaCode);
-      setDevCode(outcome.dev_code);
-      setNotice(outcome.smtp_configured ? "验证码已重新发送。" : "验证码已重新生成（SMTP 未配置）。");
+      setNotice(outcome.smtp_configured ? "验证码已重新发送。" : "当前无法发送验证码，请联系管理员。");
       await refreshCaptcha();
     } catch (err) {
       handleApiError(err);
@@ -141,13 +137,7 @@ export default function LoginPage() {
                 向 <span className="font-medium text-slate-700">{email}</span> 发送了 6 位验证码，10 分钟内有效。
               </p>
 
-              {devCode && (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-700">
-                  {notice} 当前验证码：
-                  <span className="font-bold tracking-widest text-amber-900">{devCode}</span>
-                </div>
-              )}
-              {!devCode && notice && (
+              {notice && (
                 <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
                   {notice}
                 </p>

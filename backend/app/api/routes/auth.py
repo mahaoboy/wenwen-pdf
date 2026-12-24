@@ -99,9 +99,15 @@ def register(request: Request, req: RegisterRequest, db: Session = Depends(get_d
         email=email,
         verification_required=True,
         smtp_configured=email_configured(),
-        # 开发模式（SMTP 未配置）：验证码直接返回页面，明确标注；配置后恒为 None
-        dev_code=None if sent else code,
+        dev_code=_dev_echo_code(sent, code),
     )
+
+
+def _dev_echo_code(sent: bool, code: str) -> str | None:
+    """验证码只能走邮件通道。仅当显式开启 DEV_CODE_ECHO 且邮件未发出时才回显（生产禁止）。"""
+    from app.core.config import get_settings
+
+    return code if (not sent and get_settings().dev_code_echo) else None
 
 
 @router.post("/verify-email", response_model=TokenResponse)
@@ -144,7 +150,7 @@ def resend_code(request: Request, req: ResendRequest, db: Session = Depends(get_
         email=email,
         verification_required=True,
         smtp_configured=email_configured(),
-        dev_code=None if sent else code,
+        dev_code=_dev_echo_code(sent, code),
     )
 
 

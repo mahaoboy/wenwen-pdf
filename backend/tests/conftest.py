@@ -42,6 +42,17 @@ def _disable_compliance_scheduler():
     settings.compliance_scheduler_enabled = old
 
 
+@pytest.fixture(autouse=True)
+def _enable_dev_code_echo():
+    """既有认证用例依赖开发模式回显验证码；默认配置为关闭，这里仅在测试进程内开启。
+    专门验证“默认关闭”的用例会自行把它改回 False。"""
+    settings = get_settings()
+    old = settings.dev_code_echo
+    settings.dev_code_echo = True
+    yield
+    settings.dev_code_echo = old
+
+
 @pytest.fixture()
 def client():
     """注册一个已验证用户并注入 Authorization 头的测试客户端。"""

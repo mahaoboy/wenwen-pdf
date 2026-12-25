@@ -19,7 +19,6 @@ function ResetPasswordContent() {
   const [captcha, setCaptcha] = useState<{ captcha_id: string; image: string } | null>(null);
   const [captchaCode, setCaptchaCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [devResetUrl, setDevResetUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -52,11 +51,10 @@ function ResetPasswordContent() {
     setLoading(true);
     try {
       const result = await api.forgotPassword(email.trim(), captcha?.captcha_id ?? "", captchaCode);
-      setDevResetUrl(result.dev_reset_url);
       setNotice(
         result.smtp_configured
-          ? "重置链接已发送到你的邮箱，15 分钟内有效。"
-          : "SMTP 未配置（本地部署）：重置链接如下，点击即可重置密码。",
+          ? "如果该邮箱已注册，重置链接已发送到你的邮箱，15 分钟内有效。"
+          : "当前无法发送重置邮件，请联系管理员。",
       );
       setLoading(false);
     } catch (err) {
@@ -100,17 +98,6 @@ function ResetPasswordContent() {
                 <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
                   {notice}
                 </p>
-              )}
-              {devResetUrl && (
-                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm">
-                  <p className="text-amber-700">当前重置链接：</p>
-                  <a
-                    href={devResetUrl}
-                    className="mt-1 block break-all font-medium text-amber-900 underline"
-                  >
-                    {devResetUrl}
-                  </a>
-                </div>
               )}
 
               <form onSubmit={(e) => void handleRequestReset(e)} className="mt-5 space-y-4">

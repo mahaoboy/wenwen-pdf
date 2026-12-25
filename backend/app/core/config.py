@@ -39,10 +39,17 @@ class Settings(BaseSettings):
     email_transport: str = "smtp"
     gmail_client_secret_path: str = ""
     gmail_token_path: str = ""
-    gmail_from: str = ""  # 发件人地址，默认从 Gmail profile 读取
+    # 发件人地址。默认即授权账号；不再依赖 Gmail profile 接口（只需 gmail.send 权限）。
+    gmail_from: str = "mahaoboy@gmail.com"
 
     # 自动化测试专用：True 时 captcha 响应回显答案。生产必须为 False。
     captcha_echo: bool = False
+
+    # 仅本地开发：SMTP 未配置时，忘记密码接口是否回显重置链接。生产必须为 False（否则任何人都能重置他人密码）。
+    password_reset_dev_echo: bool = False
+
+    # 仅本地开发：SMTP 未配置时，注册/重发验证码接口是否回显验证码。生产必须为 False。
+    dev_code_echo: bool = False
 
     # 站点对外地址，用于拼接密码重置邮件中的链接。例如 https://wenwenpdf.top:8443
     app_base_url: str = "http://localhost:3000"

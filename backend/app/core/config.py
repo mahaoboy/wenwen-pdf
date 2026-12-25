@@ -39,7 +39,8 @@ class Settings(BaseSettings):
     email_transport: str = "smtp"
     gmail_client_secret_path: str = ""
     gmail_token_path: str = ""
-    gmail_from: str = ""  # 发件人地址，默认从 Gmail profile 读取
+    # 发件人地址。默认即授权账号；不再依赖 Gmail profile 接口（只需 gmail.send 权限）。
+    gmail_from: str = "mahaoboy@gmail.com"
 
     # 自动化测试专用：True 时 captcha 响应回显答案。生产必须为 False。
     captcha_echo: bool = False

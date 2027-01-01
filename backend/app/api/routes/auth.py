@@ -18,6 +18,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.locale import request_locale
 from app.services.metrics import client_ip, record, record_attack
 
 from app.core.security import create_access_token, hash_password, verify_password
@@ -92,7 +93,7 @@ def register(request: Request, req: RegisterRequest, db: Session = Depends(get_d
     if issued is None:  # 冷却期内（理论少见：新注册用户）
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "验证码发送过于频繁，请稍后再试")
     code, _ = issued
-    sent = send_verification_email(email, code)
+    sent = send_verification_email(email, code, request_locale(request))
     logger.info("注册待验证 email=%s 发信=%s", email, sent)
 
     return RegisterResponse(
@@ -145,7 +146,7 @@ def resend_code(request: Request, req: ResendRequest, db: Session = Depends(get_
             f"发送过于频繁，请 {seconds_until_resend(email)} 秒后再试",
         )
     code, _ = issued
-    sent = send_verification_email(email, code)
+    sent = send_verification_email(email, code, request_locale(request))
     return RegisterResponse(
         email=email,
         verification_required=True,
@@ -195,7 +196,7 @@ def forgot_password(
 
     s = get_settings()
     reset_url = f"{s.app_base_url.rstrip('/')}/reset?token={token}"
-    sent = send_password_reset_email(email, reset_url)
+    sent = send_password_reset_email(email, reset_url, request_locale(request))
     logger.info("忘记密码：重置链接已发送 email=%s sent=%s", email, sent)
 
     # 重置链接只能走邮件通道。仅当显式开启本地开发开关、且邮件确实未发出时才回显（生产禁止）。

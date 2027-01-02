@@ -73,12 +73,22 @@ def _send_via_channels(to: str, subject: str, text: str, html: str) -> bool:
         return False
 
 
-def send_verification_email(to: str, code: str) -> bool:
+def send_verification_email(to: str, code: str, locale: str = "zh") -> bool:
+    if locale == "en":
+        from app.services import email_template_en as en
+
+        return _send_via_channels(to, en.build_subject(code), en.build_text(code), en.build_html(code))
     return _send_via_channels(to, build_subject(code), build_text(code), build_html(code))
 
 
-def send_password_reset_email(to: str, reset_url: str) -> bool:
+def send_password_reset_email(to: str, reset_url: str, locale: str = "zh") -> bool:
     """发送密码重置链接邮件。"""
+    if locale == "en":
+        from app.services import email_template_en as en
+
+        return _send_via_channels(
+            to, en.build_reset_subject(), en.build_reset_text(reset_url), en.build_reset_html(reset_url)
+        )
     return _send_via_channels(
         to, build_reset_subject(), build_reset_text(reset_url), build_reset_html(reset_url)
     )
